@@ -144,8 +144,8 @@ MESH:    512 corridor cells, 2 shards x 256 lanes, 32-lane seam,
          seam_state_max_delta 0, SHA-256 mutual witness verified,
          single_bit_tamper_detected 1, rewind_max_delta 0
 
-DEMO:    demo/reentry_rev_showcase_4k60.mp4, 3840x2160 H.264 High CRF 15, 60 fps,
-         30 s, 1800 frames, AAC 48 kHz stereo, four 7.5 s scenes, 20,810,943 bytes,
+DEMO:    demo/reentry_rev_showcase_4k60.mp4, 3840x2160 H.264 High CRF 18, 60 fps,
+         30 s, 1800 frames, AAC 48 kHz stereo, four 7.5 s scenes, 16,137,876 bytes,
          decode-checked by prove_demo_hq
 DEMO1080: demo/reentry_rev_showcase.mp4, 1920x1080 H.264 High CRF 10, 30 fps,
          30 s, 900 frames, four 7.5 s scenes, decode-checked by prove_demo
