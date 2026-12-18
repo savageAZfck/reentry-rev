@@ -6,9 +6,9 @@ ifeq ($(strip $(FFMPEG)),)
 FFMPEG := $(firstword $(wildcard $(HOME)/Library/*/*/lib/*/site-packages/imageio_ffmpeg/binaries/ffmpeg-*))
 endif
 
-.PHONY: all build gen demo prove prove_hypersonic_entry prove_blackout_rewind prove_tps_revtrain \
+.PHONY: all build gen fonts demo demo_1080 demo_hq prove prove_hypersonic_entry prove_blackout_rewind prove_tps_revtrain \
         prove_range_verify prove_corridor_mesh prove_ane_latency prove_verilog \
-        prove_operational prove_demo clean
+        prove_operational prove_demo prove_demo_hq clean
 
 all: prove
 
@@ -18,6 +18,7 @@ build:
 	rustc -O tools/reentry_witness.rs -o build/reentry_witness
 	rustc -O --edition 2021 tools/hifi_entry.rs -o build/hifi_entry
 	rustc -O demo/render.rs -o build/render
+	rustc -O --edition 2021 demo/render_hq.rs -o build/render_hq
 	cd tools/ane_reentry && cargo build --release --offline
 	cd tools/verilog_export && cargo build --release --offline
 	chmod +x tests/*.sh
@@ -25,10 +26,22 @@ build:
 gen: build
 	./build/gen_reentry "$(ROOT)" > /dev/null
 
-demo: build
+fonts:
+	@if [ ! -f demo/fonts/display.bin ] || [ ! -f demo/fonts/medium.bin ] || [ ! -f demo/fonts/mono.bin ]; then \
+		swift demo/gen_font_atlas.swift demo/fonts; \
+	fi
+
+demo: build fonts
+	mkdir -p demo
+	FFMPEG="$(FFMPEG)" ./build/render_hq demo/reentry_rev_showcase_4k60.mp4
+	@if [ -n "$(FFMPEG)" ]; then FFMPEG="$(FFMPEG)" bash tests/prove_demo_hq.sh; else echo "ffmpeg not found; set FFMPEG"; exit 1; fi
+
+demo_1080: build
 	mkdir -p demo
 	FFMPEG="$(FFMPEG)" ./build/render demo/reentry_rev_showcase.mp4
 	@if [ -n "$(FFMPEG)" ]; then FFMPEG="$(FFMPEG)" bash tests/prove_demo.sh; else echo "ffmpeg not found; set FFMPEG"; exit 1; fi
+
+demo_hq: demo
 
 prove_hypersonic_entry: build
 	COYOTE="$(COYOTE)" bash tests/prove_hypersonic_entry.sh
@@ -56,6 +69,9 @@ prove_operational: build
 
 prove_demo: build
 	COYOTE="$(COYOTE)" bash tests/prove_demo.sh
+
+prove_demo_hq: build
+	COYOTE="$(COYOTE)" bash tests/prove_demo_hq.sh
 
 prove: prove_hypersonic_entry prove_blackout_rewind prove_tps_revtrain prove_range_verify \
        prove_corridor_mesh prove_ane_latency prove_verilog prove_operational demo

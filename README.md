@@ -9,8 +9,9 @@ Zero Python. Zero CoreML. Zero external scientific libraries. Every reversible k
 ```sh
 make build    # build generator, witness checker, operational entry physics, renderer, ANE and Verilog tools
 make gen      # regenerate all .cy modules, fixtures and the 4 MiB constant TPS state
-make demo     # render and decode-check demo/reentry_rev_showcase.mp4 (1080p30, 30 s)
-make prove    # run every fail-closed harness and render the demo
+make demo     # render and decode-check demo/reentry_rev_showcase_4k60.mp4 (3840x2160 60 fps, 30 s, AAC)
+make demo_1080 # render and decode-check the compact demo/reentry_rev_showcase.mp4 (1080p30, 30 s)
+make prove    # run every fail-closed harness and render the 4K60 demo
 ```
 
 `COYOTE` overrides the `coyote-apple` binary path (default `$HOME/coyote-apple/target/release/coyote-apple`). `FFMPEG` overrides the demo encoder path.
@@ -26,7 +27,9 @@ make prove_corridor_mesh     # 512-cell corridor shards, SHA-256 mutual witness,
 make prove_ane_latency       # single-tick <150 us and 10,000-tick p99 <150 us wired-IOSurface ANE bench
 make prove_verilog           # structural Verilog 1 assign/gate, Landauer 0, Verilog==VM==ANE parity
 make prove_operational       # RK4 3-DOF US76 entry, Sutton-Graves/Tauber-Sutton heating, predictor-corrector
-make demo                    # render and decode-check demo/reentry_rev_showcase.mp4 (1080p30, 30 s)
+make demo                    # render and decode-check demo/reentry_rev_showcase_4k60.mp4 (4K60, 30 s, AAC)
+make demo_1080               # render and decode-check demo/reentry_rev_showcase.mp4 (1080p30, 30 s)
+make prove_demo_hq           # decode-check the 4K60 showcase film
 make prove_demo              # decode-check the 1080p30 showcase film
 make prove                   # all of the above
 ```
@@ -50,7 +53,8 @@ make prove                   # all of the above
 | `tools/ane_reentry/` | Bare `HWX/e5rt` builder, single-tick parity runner, 10,000-tick wired-IOSurface latency benchmark, and 4 MiB constant-state wall checker. |
 | `tools/verilog_export/` | Structural Verilog emitter with one `assign` per gate, gate-netlist simulator and Landauer energy certificate generator (`garbage_bits_max 0`, `landauer_floor_joules 0.0`). |
 | `tools/reentry_witness.rs` | Pure-Rust SHA-256 mutual witness verifier and single-bit tamper check for the two corridor-mesh shards. |
-| `demo/render.rs`, `demo/gfx.rs`, `demo/scenes.rs` | Pure-Rust 1080p30 30-second four-scene renderer producing `demo/reentry_rev_showcase.mp4` through `ffmpeg`. |
+| `demo/render_hq.rs`, `demo/hq/`, `demo/fonts/` | Pure-Rust 4K60 30-second four-scene cinematic renderer with real font atlases, antialiased primitives and a procedural 48 kHz stereo soundtrack, producing `demo/reentry_rev_showcase_4k60.mp4`. |
+| `demo/render.rs`, `demo/gfx.rs`, `demo/scenes.rs` | Pure-Rust 1080p30 30-second four-scene compact renderer producing `demo/reentry_rev_showcase.mp4` through `ffmpeg`. |
 | `tests/prove_*.sh` | Fail-closed harnesses run by `make prove`. |
 
 ## Measured receipts
@@ -140,13 +144,18 @@ MESH:    512 corridor cells, 2 shards x 256 lanes, 32-lane seam,
          seam_state_max_delta 0, SHA-256 mutual witness verified,
          single_bit_tamper_detected 1, rewind_max_delta 0
 
-DEMO:    demo/reentry_rev_showcase.mp4, 1920x1080 H.264 High CRF 10, 30 fps,
+DEMO:    demo/reentry_rev_showcase_4k60.mp4, 3840x2160 H.264 High CRF 15, 60 fps,
+         30 s, 1800 frames, AAC 48 kHz stereo, four 7.5 s scenes, 20,810,943 bytes,
+         decode-checked by prove_demo_hq
+DEMO1080: demo/reentry_rev_showcase.mp4, 1920x1080 H.264 High CRF 10, 30 fps,
          30 s, 900 frames, four 7.5 s scenes, decode-checked by prove_demo
 ```
 
 ## Demo film
 
-`demo/reentry_rev_showcase.mp4` is the 1920x1080, H.264 High, 30 fps, 30-second four-scene proof film. `make demo` renders it with the pure-Rust renderer (`demo/render.rs`, `demo/gfx.rs`, `demo/scenes.rs`) and pipes raw RGB frames to `ffmpeg`; `tests/prove_demo.sh` decode-checks resolution, codec, frame rate, duration and size.
+`demo/reentry_rev_showcase_4k60.mp4` is the primary proof film: 3840x2160, H.264 High, 60 fps, 30 seconds, AAC 48 kHz stereo, with real font atlases, antialiased primitives and a procedural soundtrack. `make demo` renders it with the pure-Rust renderer (`demo/render_hq.rs`, `demo/hq/`) and pipes raw RGB frames to `ffmpeg`; `tests/prove_demo_hq.sh` decode-checks resolution, codec, frame rate, duration, audio and size.
+
+`demo/reentry_rev_showcase.mp4` is the compact 1920x1080, H.264, 30 fps, 30-second four-scene cut, rendered by `make demo_1080` and checked by `tests/prove_demo.sh`.
 
 1. **Scene 01 — Hypersonic Entry Guidance** — Mach 27.95 at 7.8 km/s, peak q-bar 64.5 kPa, peak heating 4.06 MW/m2, 2.854 km miss over a 2,200 km range, and 43.0 us ANE single-tick latency.
 2. **Scene 02 — Encrypted Range & Corridor Screening** — 40-field `enc_rev` garbled circuit, 53,308 gates, zero wrong-key collisions, footprint inside the cleared corridor, and DP ε=1.5 within budget ε=2.0 with fail-closed over-budget behavior.
